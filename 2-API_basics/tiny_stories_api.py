@@ -1,6 +1,7 @@
 import time
 from pathlib import Path
 from typing import Optional
+import anyio
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
 import torch
@@ -151,7 +152,7 @@ def health_check():
 
 
 @app.post("/v1/generate", response_model=GenerationResponse)
-def generate_story(payload: GenerationRequest):
+async def generate_story(payload: GenerationRequest):
     """Primary inference route."""
     if (
         not MODEL_STATE["loaded"]
@@ -176,12 +177,13 @@ def generate_story(payload: GenerationRequest):
     prompt_len = input_ids.shape[1]
 
     # Generate tokens
-    output_ids = run_custom_generation(
-        model=model,
-        input_ids=input_ids,
-        max_new_tokens=payload.max_new_tokens,
-        temperature=payload.temperature,
-        top_k=payload.top_k,
+    output_ids = await anyio.to_thread.run_sync(
+        run_custom_generation,
+        model,
+        input_ids,
+        payload.max_new_tokens,
+        payload.temperature,
+        payload.top_k,
     )
 
     # Decode newly generated token IDs to string
@@ -199,7 +201,7 @@ def generate_story(payload: GenerationRequest):
     )
 
 @app.on_event("shutdown")
-def cleanup_resources():
+async def cleanup_resources():
     # 1. Clear GPU memory cache
     torch.cuda.empty_cache()
     # 2. Close active database or message queue connections
