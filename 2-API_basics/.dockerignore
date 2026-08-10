@@ -1,0 +1,6 @@
+/weights
+__pycache__/
+*.pyc
+.git/
+caduceus_env/
+venv/
