@@ -1,1 +1,7 @@
-2-API_basics/weights/model.pt
+# Python bytecode & cache
+__pycache__/
+*.pyc
+
+# Model weights
+2-API_basics/weights/*.pt
+*.pt
